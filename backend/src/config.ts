@@ -23,6 +23,8 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'http://localhost:4000',
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  /** Where the demo endpoints deliver to; inside containers this must be the API's service name. */
+  mockTargetUrl: process.env.MOCK_TARGET_URL ?? `${process.env.PUBLIC_BASE_URL ?? 'http://localhost:4000'}/mock-target`,
   mockTargetEnabled: (process.env.MOCK_TARGET_ENABLED ?? 'true') === 'true',
   deliveryAttempts: int('DELIVERY_ATTEMPTS', 5),
   backoffDelayMs: int('BACKOFF_DELAY_MS', 2000),

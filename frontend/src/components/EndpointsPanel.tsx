@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import type { Endpoint } from '../lib/types'
 
@@ -15,7 +15,10 @@ function Copy({ value }: { value: string }) {
 export function EndpointsPanel({ endpoints, onChange }: { endpoints: Endpoint[]; onChange: () => void }) {
   const [provider, setProvider] = useState<'razorpay' | 'github'>('razorpay')
   const [name, setName] = useState('')
-  const [targetUrl, setTargetUrl] = useState(`${window.location.origin.replace(':5173', ':4000')}/mock-target`)
+  const [targetUrl, setTargetUrl] = useState('')
+  useEffect(() => {
+    api.meta().then((m) => setTargetUrl((t) => t || (m.mockTargetUrl ?? ''))).catch(() => {})
+  }, [])
   const [error, setError] = useState<string | null>(null)
   const [revealed, setRevealed] = useState<number | null>(null)
 

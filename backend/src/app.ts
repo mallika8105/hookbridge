@@ -29,6 +29,11 @@ export function createApp() {
     res.json({ ok: true });
   });
 
+  // Public, non-secret settings the dashboard needs.
+  app.get('/api/meta', (_req, res) => {
+    res.json({ mockTargetUrl: config.mockTargetEnabled ? config.mockTargetUrl : null, publicBaseUrl: config.publicBaseUrl });
+  });
+
   app.use('/api/auth', authRouter);
   app.use('/api/endpoints', endpointsRouter);
   app.use('/api/events/stream', sseRouter); // before /api/events/:id

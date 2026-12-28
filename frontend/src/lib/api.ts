@@ -42,6 +42,7 @@ export const api = {
     request<{ user: User; token: string }>('/api/auth/register', { method: 'POST', body: json({ email, password }) }),
   login: (email: string, password: string) =>
     request<{ user: User; token: string }>('/api/auth/login', { method: 'POST', body: json({ email, password }) }),
+  meta: () => request<{ mockTargetUrl: string | null; publicBaseUrl: string }>('/api/meta'),
   me: () => request<{ user: User }>('/api/auth/me'),
 
   listEndpoints: () => request<{ endpoints: Endpoint[] }>('/api/endpoints'),

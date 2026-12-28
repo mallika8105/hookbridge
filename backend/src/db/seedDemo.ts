@@ -15,7 +15,7 @@ const { rows } = await pool.query<{ id: number }>(
   [email, hash],
 );
 const userId = rows[0]!.id;
-const target = `${config.publicBaseUrl}/mock-target`;
+const target = config.mockTargetUrl;
 for (const provider of ['razorpay', 'github'] as const) {
   await pool.query(
     `INSERT INTO endpoints (user_id, name, provider, secret, target_url)
