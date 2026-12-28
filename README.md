@@ -83,6 +83,17 @@ The suite also runs in GitHub Actions against real Postgres and Redis service co
 
 Requirements: Node 22+, and Podman or Docker.
 
+### Option A: everything in containers
+
+```bash
+podman compose up -d --build               # or: docker compose up -d --build
+podman compose exec api node dist/db/seedDemo.js   # optional demo user
+```
+
+The dashboard runs on http://localhost:8080 (nginx serves the build and proxies the API and SSE), and the API on http://localhost:4000. The Postman suite and load test run unchanged against this setup.
+
+### Option B: run the services yourself for development
+
 ```bash
 # 1. Postgres 16 + Redis 7
 podman compose up -d postgres redis        # or: docker compose up -d postgres redis

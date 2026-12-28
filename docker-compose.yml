@@ -1,4 +1,6 @@
 # Works with `docker compose` and `podman compose` (podman-compose).
+#   podman compose up -d postgres redis   -> infra only, run api/worker/web locally with npm
+#   podman compose up -d --build          -> full stack: dashboard on http://localhost:8080
 services:
   postgres:
     image: docker.io/library/postgres:16-alpine
@@ -26,6 +28,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: ./backend
+    environment: &backend-env
+      DATABASE_URL: postgres://hookbridge:hookbridge@postgres:5432/hookbridge
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret}
+      PORT: "4000"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:4000}
+      CORS_ORIGIN: http://localhost:8080
+      MOCK_TARGET_ENABLED: "true"
+      MOCK_TARGET_URL: http://api:4000/mock-target
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ./backend
+    command: ["node", "dist/worker.js"]
+    environment: *backend-env
+    depends_on:
+      - api
+
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
