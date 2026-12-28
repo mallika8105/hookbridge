@@ -5,6 +5,7 @@ import { errorHandler, notFound } from './lib/http.js';
 import { authRouter } from './routes/auth.js';
 import { endpointsRouter } from './routes/endpoints.js';
 import { webhooksRouter } from './routes/webhooks.js';
+import { mockTargetRouter } from './routes/mockTarget.js';
 
 export function createApp() {
   const app = express();
@@ -29,6 +30,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/endpoints', endpointsRouter);
   app.use('/webhooks', webhooksRouter);
+  if (config.mockTargetEnabled) app.use('/mock-target', mockTargetRouter);
 
   app.use(notFound);
   app.use(errorHandler);
