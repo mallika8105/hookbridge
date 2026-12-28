@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { errorHandler, notFound } from './lib/http.js';
 import { authRouter } from './routes/auth.js';
 import { endpointsRouter } from './routes/endpoints.js';
+import { webhooksRouter } from './routes/webhooks.js';
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/endpoints', endpointsRouter);
+  app.use('/webhooks', webhooksRouter);
 
   app.use(notFound);
   app.use(errorHandler);
