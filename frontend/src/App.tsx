@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, tokenStore, UNAUTHORIZED_EVENT } from './lib/api'
 import type { User } from './lib/types'
 import { Login } from './components/Login'
+import { Dashboard } from './components/Dashboard'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -28,10 +29,5 @@ export default function App() {
   if (checking) return <div className="flex h-full items-center justify-center text-slate-500">Loading…</div>
   if (!user) return <Login onAuthed={setUser} />
 
-  return (
-    <div className="p-8">
-      <p>Signed in as {user.email}</p>
-      <button className="mt-4 text-sky-400" onClick={() => { tokenStore.clear(); setUser(null) }}>Sign out</button>
-    </div>
-  )
+  return <Dashboard user={user} onSignOut={() => { tokenStore.clear(); setUser(null) }} />
 }
