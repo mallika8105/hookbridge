@@ -52,10 +52,12 @@ export function Events() {
 
       <div className="px-8 py-6">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Select aria-label="Filter by endpoint" value={endpointId ?? ''} onChange={(e) => set('endpoint', e.target.value)} className="w-56">
-            <option value="">All endpoints</option>
-            {endpoints.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-          </Select>
+          <div className="w-56">
+            <Select aria-label="Filter by endpoint" value={endpointId ?? ''} onChange={(e) => set('endpoint', e.target.value)}>
+              <option value="">All endpoints</option>
+              {endpoints.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </Select>
+          </div>
           {q && (
             <span className="inline-flex h-8 items-center gap-2 rounded-md border border-line-strong bg-white pr-1 pl-2.5 text-[13px] text-ink">
               <Search className="h-3.5 w-3.5 text-ink-2" /> “{q}”
