@@ -1,4 +1,4 @@
-import type { Endpoint, EventDetail, EventStatus, EventSummary, DeliveryAttempt, MockTargetConfig, User } from './types'
+import type { Endpoint, EventDetail, EventStatus, EventSummary, DeliveryAttempt, Metrics, MetricsRange, MockTargetConfig, User } from './types'
 
 const TOKEN_KEY = 'hookbridge.token'
 
@@ -53,14 +53,17 @@ export const api = {
   deleteEndpoint: (id: number) => request<void>(`/api/endpoints/${id}`, { method: 'DELETE' }),
   sendTest: (id: number) => request<{ eventId: number }>(`/api/endpoints/${id}/test`, { method: 'POST' }),
 
-  listEvents: (params: { status?: EventStatus; cursor?: number; limit?: number }) => {
+  listEvents: (params: { status?: EventStatus; cursor?: number; limit?: number; q?: string; endpointId?: number }) => {
     const q = new URLSearchParams()
     if (params.status) q.set('status', params.status)
+    if (params.q) q.set('q', params.q)
+    if (params.endpointId) q.set('endpointId', String(params.endpointId))
     if (params.cursor) q.set('cursor', String(params.cursor))
     q.set('limit', String(params.limit ?? 30))
     return request<{ events: EventSummary[]; nextCursor: number | null }>(`/api/events?${q}`)
   },
   getEvent: (id: number) => request<{ event: EventDetail; attempts: DeliveryAttempt[] }>(`/api/events/${id}`),
+  metrics: (range: MetricsRange) => request<Metrics>(`/api/metrics?range=${range}`),
   stats: () => request<{ counts: Partial<Record<EventStatus, number>> }>('/api/events/stats'),
   replay: (id: number) => request<{ replayed: boolean }>(`/api/events/${id}/replay`, { method: 'POST' }),
 

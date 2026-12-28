@@ -20,6 +20,7 @@ export interface Endpoint {
 export interface EventSummary {
   id: number
   endpoint_id: number
+  endpoint_name: string
   provider: Provider
   idempotency_key: string | null
   event_type: string | null
@@ -68,4 +69,16 @@ export interface MockTargetConfig {
   failStatus: 500 | 502 | 503 | 504
   latencyMs: number
   alwaysFailKeys: string[]
+}
+
+export type MetricsRange = '1h' | '24h' | '7d'
+
+export interface Metrics {
+  range: MetricsRange
+  bucket: string
+  series: { bucket: string; delivered: number; in_flight: number; dlq: number; rejected: number }[]
+  counts: Partial<Record<EventStatus, number>>
+  attemptsHistogram: { attempts: number; count: number }[]
+  latency: { attempts: number; p50: number | null; p95: number | null; p99: number | null; succeeded: number }
+  endpoints: { id: number; name: string; provider: Provider; is_active: boolean; total: number; delivered: number; dlq: number; rejected: number; last_event_at: string | null }[]
 }

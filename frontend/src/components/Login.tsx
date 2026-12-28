@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { api, ApiError, tokenStore } from '../lib/api'
 import type { User } from '../lib/types'
+import { Logo } from '../layout/Logo'
+import { Button } from './ui/Button'
+import { Field, Input } from './ui/Field'
 
 export function Login({ onAuthed }: { onAuthed: (u: User) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -25,38 +28,38 @@ export function Login({ onAuthed }: { onAuthed: (u: User) => void }) {
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <img src="/favicon.svg" alt="" className="mx-auto mb-3 h-12 w-12" />
-          <h1 className="text-2xl font-semibold tracking-tight">HookBridge</h1>
-          <p className="mt-1 text-sm text-slate-400">Webhook relay, retry & payload debugger</p>
-        </div>
-        <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-6 shadow-xl">
-          <div>
-            <label htmlFor="email" className="mb-1 block text-xs font-medium text-slate-400">Email</label>
-            <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-sky-500" />
-          </div>
-          <div>
-            <label htmlFor="password" className="mb-1 block text-xs font-medium text-slate-400">Password</label>
-            <input id="password" type="password" required minLength={8} value={password}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'} onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-sky-500" />
-          </div>
-          {error && <p role="alert" className="rounded-md bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p>}
-          <button type="submit" disabled={busy}
-            className="w-full rounded-md bg-sky-500 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60">
-            {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
-          </button>
-          <p className="text-center text-xs text-slate-400">
-            {mode === 'login' ? 'New here?' : 'Already have an account?'}{' '}
-            <button type="button" className="text-sky-400 hover:underline" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-              {mode === 'login' ? 'Create an account' : 'Sign in'}
+    <div className="flex min-h-full flex-col bg-canvas">
+      <header className="flex items-center gap-2.5 px-8 py-6">
+        <Logo />
+        <span className="text-[15px] font-semibold tracking-tight">HookBridge</span>
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 pt-[8vh]">
+        <div className="w-full max-w-[400px]">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
+          <p className="mt-1.5 text-sm text-ink-2">
+            {mode === 'login' ? 'Inspect, retry and replay your webhook deliveries.' : 'Get an ingest URL and start relaying webhooks in a minute.'}
+          </p>
+          <form onSubmit={submit} className="mt-6 space-y-4 rounded-lg border border-line bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <Field label="Email" htmlFor="email">
+              <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-9" />
+            </Field>
+            <Field label="Password" htmlFor="password" hint={mode === 'register' ? 'At least 8 characters.' : undefined}>
+              <Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="h-9" />
+            </Field>
+            {error && <p role="alert" className="rounded-md bg-bad-soft px-3 py-2 text-[13px] text-bad">{error}</p>}
+            <Button type="submit" variant="primary" disabled={busy} className="h-9 w-full">
+              {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+            </Button>
+          </form>
+          <p className="mt-5 text-center text-[13px] text-ink-2">
+            {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
+            <button type="button" className="font-medium text-accent hover:underline" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null) }}>
+              {mode === 'login' ? 'Create one' : 'Sign in'}
             </button>
           </p>
-        </form>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }
