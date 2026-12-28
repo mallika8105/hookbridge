@@ -7,6 +7,7 @@ import { endpointsRouter } from './routes/endpoints.js';
 import { webhooksRouter } from './routes/webhooks.js';
 import { mockTargetRouter } from './routes/mockTarget.js';
 import { eventsRouter } from './routes/events.js';
+import { sseRouter } from './routes/sse.js';
 
 export function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/endpoints', endpointsRouter);
+  app.use('/api/events/stream', sseRouter); // before /api/events/:id
   app.use('/api/events', eventsRouter);
   app.use('/webhooks', webhooksRouter);
   if (config.mockTargetEnabled) app.use('/mock-target', mockTargetRouter);
