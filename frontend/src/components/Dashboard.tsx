@@ -6,6 +6,7 @@ import { StatsBar } from './StatsBar'
 import { EndpointsPanel } from './EndpointsPanel'
 import { MockTargetPanel } from './MockTargetPanel'
 import { EventFeed } from './EventFeed'
+import { EventInspector } from './EventInspector'
 
 export function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [endpoints, setEndpoints] = useState<Endpoint[]>([])
@@ -15,6 +16,7 @@ export function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => vo
   const [counts, setCounts] = useState<Partial<Record<EventStatus, number>>>({})
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [flashIds, setFlashIds] = useState<Set<number>>(new Set())
+  const [inspectorVersion, setInspectorVersion] = useState(0)
 
   const loadEndpoints = useCallback(() => api.listEndpoints().then((r) => setEndpoints(r.endpoints)), [])
   const loadStats = useCallback(() => api.stats().then((r) => setCounts(r.counts)), [])
@@ -34,6 +36,7 @@ export function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => vo
 
   const onUpdate = useCallback(
     (u: EventUpdate) => {
+      if (u.eventId === selectedId) setInspectorVersion((v) => v + 1)
       setFlashIds((s) => new Set(s).add(u.eventId))
       setTimeout(() => setFlashIds((s) => { const n = new Set(s); n.delete(u.eventId); return n }), 1200)
       setEvents((prev) => {
@@ -58,7 +61,7 @@ export function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => vo
       })
       loadStats()
     },
-    [filter, loadEvents, loadStats],
+    [filter, loadEvents, loadStats, selectedId],
   )
   const stream = useEventStream(onUpdate)
 
@@ -96,6 +99,9 @@ export function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => vo
             hasMore={nextCursor !== null} onLoadMore={loadMore} flashIds={flashIds} />
         </div>
       </main>
+      {selectedId !== null && (
+        <EventInspector eventId={selectedId} version={inspectorVersion} onClose={() => setSelectedId(null)} />
+      )}
     </div>
   )
 }
