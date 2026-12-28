@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    name: Typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  regression:
+    name: Postman regression (newman)
+    runs-on: ubuntu-latest
+    needs: build
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hookbridge
+          POSTGRES_PASSWORD: hookbridge
+          POSTGRES_DB: hookbridge
+        ports: ["5442:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hookbridge" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6390:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://hookbridge:hookbridge@localhost:5442/hookbridge
+      REDIS_URL: redis://localhost:6390
+      JWT_SECRET: dev-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+      - run: npm ci && npm ci --prefix backend
+      - name: Start API and worker
+        working-directory: backend
+        run: |
+          npm run build && cp src/db/schema.sql dist/db/schema.sql
+          nohup node dist/server.js > api.log 2>&1 &
+          nohup node dist/worker.js > worker.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:4000/health && break; sleep 1; done
+      - name: Run Postman collection
+        run: npm run test:postman
+      - name: Service logs
+        if: always()
+        run: tail -n 100 backend/api.log backend/worker.log
