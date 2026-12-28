@@ -17,12 +17,18 @@ const { rows } = await pool.query<{ id: number }>(
 const userId = rows[0]!.id;
 const target = config.mockTargetUrl;
 for (const provider of ['razorpay', 'github'] as const) {
-  await pool.query(
-    `INSERT INTO endpoints (user_id, name, provider, secret, target_url)
-     SELECT $1, $2, $3, $4, $5
-     WHERE NOT EXISTS (SELECT 1 FROM endpoints WHERE user_id = $1 AND provider = $3)`,
-    [userId, `${provider}-demo`, provider, `whsec_demo_${provider}_0123456789abcdef`, target],
+  const name = `${provider}-demo`;
+  // Re-running the seed also repoints existing demo endpoints, e.g. after moving from npm to containers.
+  const { rowCount } = await pool.query(
+    'UPDATE endpoints SET target_url = $3, is_active = TRUE WHERE user_id = $1 AND name = $2',
+    [userId, name, target],
   );
+  if (!rowCount) {
+    await pool.query(
+      'INSERT INTO endpoints (user_id, name, provider, secret, target_url) VALUES ($1, $2, $3, $4, $5)',
+      [userId, name, provider, `whsec_demo_${provider}_0123456789abcdef`, target],
+    );
+  }
 }
 console.log(`[seed] demo user ${email} ready (password from DEMO_PASSWORD)`);
 await pool.end();
