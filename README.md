@@ -2,9 +2,9 @@
 
 **Webhook relay, retry and payload debugger.** HookBridge receives signed webhooks from Razorpay and GitHub, verifies them, and queues them for delivery to your own service. Failed deliveries are retried with exponential backoff, and events that never get through are isolated in a dead-letter queue. A React dashboard streams every attempt live.
 
-![Live dashboard](docs/screenshots/dashboard-live-feed.jpg)
+![Overview dashboard](docs/screenshots/overview.jpg)
 
-**Stack:** Node.js · Express 5 · TypeScript · PostgreSQL 16 · Redis 7 · BullMQ · Zod · Server-Sent Events · React 19 + Vite + Tailwind · Postman/Newman · Docker/Podman · GitHub Actions
+**Stack:** Node.js · Express 5 · TypeScript · PostgreSQL 16 · Redis 7 · BullMQ · Zod · Server-Sent Events · React 19 + Vite + Tailwind + React Router + Recharts · Postman/Newman · Docker/Podman · GitHub Actions
 
 ---
 
@@ -17,6 +17,7 @@
 | **Async delivery** | A BullMQ worker forwards each event to the endpoint's target URL with a 10 s timeout. It retries 5xx, 408, 429 and network errors up to 5 times with exponential backoff (2 s → 4 s → 8 s → 16 s). Other 4xx responses fail immediately. |
 | **Dead-letter queue** | When all attempts fail, the event is marked `DLQ` in Postgres and parked in a `webhook-dlq` queue. One click replays it, and attempt numbers keep counting from where they stopped. |
 | **Live debugger** | The worker publishes status changes on Redis pub/sub, and the API streams them to the browser over SSE. The inspector drawer shows headers, payload and an attempt timeline with latency. |
+| **Dashboard** | An overview with delivery KPIs, events over time by status, delivery outcome, a retry histogram, p50/p95 latency and per-endpoint health (from `GET /api/metrics`, all in SQL). There are also pages for events (filters + search), endpoints, the dead-letter queue (bulk replay) and the simulator. |
 | **Mock receiver** | `POST /mock-target` can be switched to return 200, fail the first N attempts, fail randomly, respond slowly, or always fail. It's used for demos and the load test. |
 
 ## Architecture
@@ -75,9 +76,15 @@ Three consecutive runs delivered **498, 497 and 497 of 500 (99.4–99.6%)**. Eve
 
 The suite also runs in GitHub Actions against real Postgres and Redis service containers (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-| Event in DLQ after 5 × 503 (backoff 2 s, 4 s, 8 s, 16 s) | After one-click replay |
+## Screens
+
+| Events with the inspector open | Dead-letter queue |
 |---|---|
-| ![DLQ](docs/screenshots/inspector-dlq.jpg) | ![Replayed](docs/screenshots/inspector-replayed.jpg) |
+| ![Events](docs/screenshots/events-inspector.jpg) | ![Dead-letter queue](docs/screenshots/dead-letter.jpg) |
+| **Endpoints** | **Target simulator** |
+| ![Endpoints](docs/screenshots/endpoints.jpg) | ![Simulator](docs/screenshots/simulator.jpg) |
+
+To fill the dashboard with realistic data, run `npm run demo:traffic`. It sends a steady stream of signed webhooks to the demo endpoints through the real pipeline while the simulator cycles through healthy, flaky, outage and down phases.
 
 ## Run it locally
 
@@ -139,9 +146,10 @@ curl -X POST localhost:4000/webhooks/razorpay/1 \
 | GET/PATCH/DELETE | `/api/endpoints/:id` | JWT | Read, update, rotate secret, enable/disable, delete |
 | POST | `/api/endpoints/:id/test` | JWT | Send a correctly signed sample event |
 | POST | `/webhooks/:provider/:endpointId` | HMAC | Ingest (`razorpay` or `github`) |
-| GET | `/api/events?status=&cursor=&limit=` | JWT | Keyset-paginated event list |
+| GET | `/api/events?status=&endpointId=&q=&cursor=&limit=` | JWT | Keyset-paginated event list with search |
 | GET | `/api/events/:id` | JWT | Event + headers + payload + every attempt |
 | GET | `/api/events/stats` | JWT | Counts by status |
+| GET | `/api/metrics?range=1h\|24h\|7d` | JWT | Time series by status, retry histogram, latency percentiles, endpoint health |
 | POST | `/api/events/:id/replay` | JWT | Replay a `DLQ` / `RETRYING` event |
 | GET | `/api/events/stream?token=` | JWT | Server-Sent Events of status changes |
 | GET/PUT | `/mock-target/config`, POST `/mock-target` | — | Demo receiver (disable with `MOCK_TARGET_ENABLED=false`) |
@@ -168,8 +176,12 @@ hookbridge/
 │   ├── middleware/              # verifyHmac (+ tests), authJwt
 │   ├── schemas/                 # razorpay.schema.ts, github.schema.ts (Zod)
 │   └── db/                      # schema.sql, pool, migrate, seedDemo
-├── frontend/src/                # Login, Dashboard, EventFeed (SSE), EventInspector, MockTargetPanel
+├── frontend/src/
+│   ├── layout/                  # app shell: sidebar, top bar (search, live status), page header
+│   ├── pages/                   # Overview, Events, Endpoints, DeadLetter, Simulator (lazy-loaded routes)
+│   ├── components/              # EventsTable, EventInspector, charts/, ui/ (Button, Card, Dialog, Confirm…)
+│   └── lib/                     # API client, SSE live context, status + format helpers
 ├── postman/                     # regression collection + local environment
-├── scripts/simulate-5xx-load.ts # resilience test
+├── scripts/                     # simulate-5xx-load.ts (resilience test), demo-traffic.ts
 └── .github/workflows/ci.yml
 ```
