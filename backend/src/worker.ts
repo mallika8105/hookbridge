@@ -71,7 +71,14 @@ async function deliver(job: Job<DeliveryJob>): Promise<{ httpStatus: number; lat
     responseBody = (await res.text()).slice(0, MAX_BODY);
   } catch (err) {
     const e = err as Error;
-    errorMessage = e.name === 'TimeoutError' ? `timeout after ${config.deliveryTimeoutMs} ms` : `${e.name}: ${e.message}`;
+    // undici hides the useful part (ECONNREFUSED, ENOTFOUND, ...) in err.cause
+    const cause = (e as Error & { cause?: { code?: string; message?: string } }).cause;
+    errorMessage =
+      e.name === 'TimeoutError'
+        ? `timeout after ${config.deliveryTimeoutMs} ms`
+        : cause?.code
+          ? `${cause.code}: could not reach ${event.target_url}`
+          : `${e.name}: ${cause?.message ?? e.message}`;
   }
   const latencyMs = Math.round(performance.now() - started);
 
