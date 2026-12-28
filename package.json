@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "load:5xx": "tsx scripts/simulate-5xx-load.ts",
-    "test:postman": "newman run postman/HookBridge_Regression.postman_collection.json -e postman/local.postman_environment.json --reporters cli"
+    "test:postman": "newman run postman/HookBridge_Regression.postman_collection.json -e postman/local.postman_environment.json --reporters cli",
+    "demo:traffic": "tsx scripts/demo-traffic.ts"
   },
   "devDependencies": {
     "newman": "^6.2.3",
