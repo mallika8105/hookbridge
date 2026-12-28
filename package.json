@@ -1,0 +1,12 @@
+{
+  "name": "hookbridge",
+  "private": true,
+  "description": "Webhook relay, retry and payload debugger",
+  "type": "module",
+  "scripts": {
+    "load:5xx": "tsx scripts/simulate-5xx-load.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}
