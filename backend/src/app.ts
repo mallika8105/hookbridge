@@ -1,0 +1,32 @@
+import express from 'express';
+import cors from 'cors';
+import { config } from './config.js';
+import { errorHandler, notFound } from './lib/http.js';
+import { authRouter } from './routes/auth.js';
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(cors({ origin: config.corsOrigin.split(','), credentials: false }));
+
+  // Keep the untouched request bytes: HMAC must be computed over exactly what the
+  // provider signed, not over JSON.stringify(req.body) (key order/whitespace differ).
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
+
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  app.use('/api/auth', authRouter);
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}
