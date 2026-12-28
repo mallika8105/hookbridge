@@ -12,6 +12,8 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   // keyset cursor: id of the last row of the previous page (ids are monotonic with created_at)
   cursor: z.coerce.number().int().positive().optional(),
+  /** search: an event id, or part of an idempotency key / event type */
+  q: z.string().trim().max(200).optional(),
 });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
@@ -21,7 +23,7 @@ eventsRouter.use(requireAuth());
 eventsRouter.get('/', async (req, res) => {
   const q = listQuery.parse(req.query);
   const { rows } = await pool.query(
-    `SELECT e.id, e.endpoint_id, e.provider, e.idempotency_key, e.event_type, e.status, e.attempts,
+    `SELECT e.id, e.endpoint_id, ep.name AS endpoint_name, e.provider, e.idempotency_key, e.event_type, e.status, e.attempts,
             e.rejection_reason, e.created_at, e.updated_at,
             la.http_status AS last_http_status, la.latency_ms AS last_latency_ms
        FROM webhook_events e
@@ -34,9 +36,13 @@ eventsRouter.get('/', async (req, res) => {
         AND ($2::event_status IS NULL OR e.status = $2)
         AND ($3::bigint IS NULL OR e.endpoint_id = $3)
         AND ($4::bigint IS NULL OR e.id < $4)
+        AND ($6::text IS NULL
+             OR e.id::text = $6
+             OR e.idempotency_key ILIKE '%' || $6 || '%'
+             OR e.event_type ILIKE '%' || $6 || '%')
       ORDER BY e.id DESC
       LIMIT $5`,
-    [req.user!.id, q.status ?? null, q.endpointId ?? null, q.cursor ?? null, q.limit + 1],
+    [req.user!.id, q.status ?? null, q.endpointId ?? null, q.cursor ?? null, q.limit + 1, q.q || null],
   );
   const hasMore = rows.length > q.limit;
   const page = hasMore ? rows.slice(0, q.limit) : rows;
