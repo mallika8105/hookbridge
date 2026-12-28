@@ -4,9 +4,11 @@
   "description": "Webhook relay, retry and payload debugger",
   "type": "module",
   "scripts": {
-    "load:5xx": "tsx scripts/simulate-5xx-load.ts"
+    "load:5xx": "tsx scripts/simulate-5xx-load.ts",
+    "test:postman": "newman run postman/HookBridge_Regression.postman_collection.json -e postman/local.postman_environment.json --reporters cli"
   },
   "devDependencies": {
+    "newman": "^6.2.3",
     "tsx": "^4.23.16"
   }
 }
