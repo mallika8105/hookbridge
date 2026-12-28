@@ -42,10 +42,13 @@ async function main() {
     method: 'POST',
     body: JSON.stringify({ email: `load-${runId}@hookbridge.local`, password: crypto.randomBytes(12).toString('hex') }),
   });
+  // Ask the API where its mock target lives: inside containers it is not localhost.
+  const { mockTargetUrl } = await call('/api/meta');
+  if (!mockTargetUrl) throw new Error('mock target is disabled on this server (MOCK_TARGET_ENABLED=false)');
   const { endpoint } = await call('/api/endpoints', {
     method: 'POST',
     token,
-    body: JSON.stringify({ name: `load-${runId}`, provider: 'razorpay', targetUrl: `${BASE}/mock-target` }),
+    body: JSON.stringify({ name: `load-${runId}`, provider: 'razorpay', targetUrl: mockTargetUrl }),
   });
   await call('/mock-target/reset', { method: 'POST' });
   await call('/mock-target/config', {

@@ -37,6 +37,37 @@
           }
         },
         {
+          "name": "Discover mock target URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json();",
+                  "pm.test('mock target enabled', () => pm.expect(m.mockTargetUrl).to.be.a('string'));",
+                  "pm.collectionVariables.set('mockTargetUrl', m.mockTargetUrl);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meta"
+              ]
+            }
+          }
+        },
+        {
           "name": "Register new user",
           "event": [
             {
@@ -425,7 +456,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"rzp-postman\",\"provider\":\"razorpay\",\"targetUrl\":\"{{baseUrl}}/mock-target\"}"
+              "raw": "{\"name\":\"rzp-postman\",\"provider\":\"razorpay\",\"targetUrl\":\"{{mockTargetUrl}}\"}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/endpoints",
@@ -469,7 +500,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"gh-postman\",\"provider\":\"github\",\"targetUrl\":\"{{baseUrl}}/mock-target\"}"
+              "raw": "{\"name\":\"gh-postman\",\"provider\":\"github\",\"targetUrl\":\"{{mockTargetUrl}}\"}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/endpoints",
